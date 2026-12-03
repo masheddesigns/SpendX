@@ -6,7 +6,7 @@ class BankAccount {
   final String name; // e.g. "SBI Savings"
   final String bank; // e.g. "State Bank of India"
   final String
-  accountType; // 'savings' | 'current' | 'fd' | 'wallet' | 'ppf' | 'stock'
+  accountType; // 'savings' | 'current' | 'fd' | 'wallet' | 'ppf' | 'epf' | 'nps' | 'pension' | 'stock' | 'mutual_fund' | 'gold' | 'real_estate' | 'cash'
   final double balance;
   final String color; // Hex color for display
   final String icon; // Icon name
@@ -45,7 +45,11 @@ class BankAccount {
       case 'wallet':
         return 'wallet';
       case 'ppf':
+      case 'epf':
         return 'savings';
+      case 'nps':
+      case 'pension':
+        return 'assured_workload';
       case 'stock':
         return 'trending_up';
       case 'mutual_fund':
@@ -73,6 +77,12 @@ class BankAccount {
         return '#8B5CF6';
       case 'ppf':
         return '#06B6D4';
+      case 'epf':
+        return '#0EA5E9';
+      case 'nps':
+        return '#14B8A6';
+      case 'pension':
+        return '#6366F1';
       case 'stock':
         return '#10B981';
       case 'mutual_fund':

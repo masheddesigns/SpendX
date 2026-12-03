@@ -5036,6 +5036,13 @@ class LiveSmsService with WidgetsBindingObserver {
         lowerBody.contains('a/c x') ||
         lowerBody.contains('jpbl') ||
         lowerBody.contains('jiopbs') ||
+        lowerBody.contains('epf') ||
+        lowerBody.contains('epfo') ||
+        lowerBody.contains('ppf') ||
+        lowerBody.contains('nps') ||
+        lowerBody.contains('pran') ||
+        lowerBody.contains('uan') ||
+        lowerBody.contains('pension') ||
         (lowerBody.contains('a/c') &&
             (lowerBody.contains('debited') || lowerBody.contains('credited')));
 
@@ -6672,6 +6679,9 @@ class LiveSmsService with WidgetsBindingObserver {
       }
     }
 
+    final hasObligation = result.upcomingObligation != null ||
+        result.obligationCancellation != null ||
+        result.failedObligation != null;
     return (
       added: createdTx != null && !isMatched,
       balanceNote: balanceNote,
@@ -6679,7 +6689,11 @@ class LiveSmsService with WidgetsBindingObserver {
       balanceApplied: balanceApplied,
       status: isMatched
           ? 'matched'
-          : (createdTx != null ? 'created' : 'ignored'),
+          : (createdTx != null
+                ? 'created'
+                : (hasObligation
+                      ? 'obligation_registered'
+                      : (balanceApplied ? 'balance_updated' : 'ignored'))),
     );
   }
 
@@ -6965,12 +6979,23 @@ class LiveSmsService with WidgetsBindingObserver {
       // wallet from the issuer name created duplicate wallet/account rows for
       // the same last4.
       final isWallet = hit.kind == BalanceKind.wallet;
+      final effectiveAccountType = hit.accountTypeHint ??
+          (isWallet ? 'wallet' : 'savings');
+      final typeSuffix = switch (effectiveAccountType) {
+        'wallet' => 'Wallet',
+        'epf' => 'EPF',
+        'ppf' => 'PPF',
+        'nps' => 'NPS',
+        'pension' => 'Pension',
+        _ => 'Account',
+      };
       final newAcc = BankAccount(
-        name:
-            '$bankTitle ${isWallet ? 'Wallet' : 'Account'} (..$normalisedLast4)',
+        name: '$bankTitle $typeSuffix (..$normalisedLast4)',
         bank: bankTitle,
         last4: normalisedLast4,
-        accountType: isWallet ? 'wallet' : 'savings',
+        accountType: effectiveAccountType,
+        color: BankAccount.colorForType(effectiveAccountType),
+        icon: BankAccount.iconForType(effectiveAccountType),
         balance: hit.amount,
       );
       await AccountRepo().insertAccount(newAcc);

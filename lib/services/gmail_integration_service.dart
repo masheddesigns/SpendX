@@ -130,8 +130,14 @@ class GmailIntegrationService {
       final query = 'after:$epochSec ('
           'from:hdfcbank.net OR from:icicibank.com OR from:sbi.co.in OR from:axisbank.com OR '
           'from:kotak.com OR from:cred.club OR from:sbicard.com OR from:getonecard.app OR '
-          'from:federalbank.co.in OR from:idfcfirstbank.com OR from:alerts OR from:statements'
-          ') AND ("debited" OR "credited" OR "spent" OR "statement" OR "bill due" OR "refund")';
+          'from:federalbank.co.in OR from:idfcfirstbank.com OR from:bobcard.co.in OR '
+          'from:rblbank.com OR from:indusind.com OR from:yesbank.in OR from:hsbc.co.in OR '
+          'from:sc.com OR from:americanexpress.com OR from:epfindia.gov.in OR '
+          'from:nsdl.co.in OR from:protean-tinpan.com OR from:npstrust.org.in OR '
+          'from:alerts OR from:statements'
+          ') AND ("debited" OR "credited" OR "spent" OR "statement" OR "bill due" OR '
+          '"payment due" OR "total due" OR "amount due" OR "min due" OR "credit card" OR '
+          '"due date" OR "refund" OR "epf" OR "epfo" OR "nps" OR "pension" OR "pran")';
 
       final allMessageRefs = <gmail.Message>[];
       String? pageToken;
@@ -228,6 +234,20 @@ class GmailIntegrationService {
         final res = _extractBodyText(subPart);
         if (res != null && res.trim().isNotEmpty) return res;
       }
+    }
+    if (part.mimeType == 'text/html' && part.body?.data != null) {
+      try {
+        final html = utf8.decode(base64Url.decode(part.body!.data!));
+        final stripped = html
+            .replaceAll(RegExp(r'<style[^>]*>.*?</style>', caseSensitive: false, dotAll: true), ' ')
+            .replaceAll(RegExp(r'<script[^>]*>.*?</script>', caseSensitive: false, dotAll: true), ' ')
+            .replaceAll(RegExp(r'<[^>]+>'), ' ')
+            .replaceAll(RegExp(r'&nbsp;', caseSensitive: false), ' ')
+            .replaceAll(RegExp(r'&amp;', caseSensitive: false), '&')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        if (stripped.isNotEmpty) return stripped;
+      } catch (_) {}
     }
     return null;
   }

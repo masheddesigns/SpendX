@@ -35,8 +35,10 @@ object IngestionConfigStore {
         "hdfcbank.net", "icicibank.com", "sbi.co.in", "axisbank.com", "kotak.com",
         "cred.club", "getonecard.app", "citi.com", "standardchartered.co.in",
         "federalbank.co.in", "idfcfirstbank.com", "indusind.com", "yesbank.in",
-        "rblbank.com", "alerts", "statements", "e-statement", "transaction alert",
-        "bill desk", "sbicard.com"
+        "rblbank.com", "bobcard.co.in", "hsbc.co.in", "americanexpress.com",
+        "epfindia.gov.in", "nsdl.co.in", "protean-tinpan.com", "npstrust.org.in",
+        "kfintech.com", "camsonline.com", "alerts", "statements", "e-statement",
+        "transaction alert", "bill desk", "sbicard.com"
     )
 
     fun save(
@@ -312,7 +314,14 @@ class BankNotificationListener : NotificationListenerService() {
     }
 
     fun syncActiveNotifications() {
-        seedActiveNotifications()
+        try {
+            val active = activeNotifications ?: return
+            for (sbn in active) {
+                processNotification(sbn)
+            }
+        } catch (e: Exception) {
+            Log.e("SpendX_Notif", "syncActiveNotifications error: $e")
+        }
     }
 
     private fun processNotification(sbn: StatusBarNotification?) {
@@ -372,7 +381,12 @@ class BankNotificationListener : NotificationListenerService() {
             }
             val matchesSubject = lowerTitle.contains("statement") || lowerTitle.contains("transaction") ||
                 lowerTitle.contains("debited") || lowerTitle.contains("credited") || lowerTitle.contains("bill due") ||
-                lowerTitle.contains("alert") || lowerTitle.contains("invoice")
+                lowerTitle.contains("payment due") || lowerTitle.contains("total due") || lowerTitle.contains("amount due") ||
+                lowerTitle.contains("min due") || lowerTitle.contains("credit card") || lowerTitle.contains("card bill") ||
+                lowerTitle.contains("due on") || lowerTitle.contains("due by") || lowerTitle.contains("pay by") ||
+                lowerTitle.contains("e-statement") || lowerTitle.contains("epf") || lowerTitle.contains("epfo") ||
+                lowerTitle.contains("provident fund") || lowerTitle.contains("nps") || lowerTitle.contains("pran") ||
+                lowerTitle.contains("pension") || lowerTitle.contains("alert") || lowerTitle.contains("invoice")
 
             if (!matchesSender && !matchesSubject) {
                 // Strict privacy boundary: Personal email / unlisted sender -> drop immediately!

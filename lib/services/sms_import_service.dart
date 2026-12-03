@@ -26,6 +26,9 @@ class BalanceHit {
   final double? minDue;
   final double? creditLimit;
   final bool isStatementBill;
+  /// Optional account type hint (e.g. `'epf'`, `'ppf'`, `'nps'`, `'pension'`)
+  /// so auto-created or matched accounts preserve their retirement/pension type.
+  final String? accountTypeHint;
   /// The date/time of the SMS message this balance was extracted from.
   /// Used to ensure only the most-recent SMS balance overwrites a stored balance.
   final DateTime? messageDate;
@@ -42,6 +45,7 @@ class BalanceHit {
     this.minDue,
     this.creditLimit,
     this.isStatementBill = false,
+    this.accountTypeHint,
     this.messageDate,
   });
 
@@ -58,6 +62,7 @@ class BalanceHit {
         minDue: minDue,
         creditLimit: creditLimit,
         isStatementBill: isStatementBill,
+        accountTypeHint: accountTypeHint,
         messageDate: date,
       );
 }
@@ -404,7 +409,9 @@ class SmsImportService {
       r'tap\s+to\s+(?:approve|pay|accept|decline|reject)|approve\s+or\s+(?:decline|reject))\b',
       caseSensitive: false,
     ).hasMatch(lower);
-    if (isCollectRequest && !RegExp(r'\b(?:debited|paid\s+to|successful)\b', caseSensitive: false).hasMatch(lower)) {
+    if (isCollectRequest &&
+        !_isCreditCardBillText(lower) &&
+        !RegExp(r'\b(?:debited|paid\s+to|successful)\b', caseSensitive: false).hasMatch(lower)) {
       return const SmsClassification();
     }
 
@@ -438,10 +445,13 @@ class SmsImportService {
     // Exception: Do not reject credit card payment confirmations, refunds, bills, or spends.
     final isCcBillCandidate = _isCreditCardBillText(lower);
     final isCcSpend = _isCardSpendCandidate(lower);
+    final isRetirementCandidate =
+        _detectRetirementAccountType(sender, lower) != null;
     if (!isCcPaymentCandidate &&
         !isRefund &&
         !isCcBillCandidate &&
         !isCcSpend &&
+        !isRetirementCandidate &&
         _nonTransactionRe.hasMatch(lower)) {
       return const SmsClassification();
     }
@@ -492,7 +502,12 @@ class SmsImportService {
         lower.contains('apay wallet') ||
         lower.contains('paytm wallet') ||
         lower.contains('mobikwik');
-    if (!isBank && !isPaymentApp && !isWalletCandidate && !isCcPaymentCandidate && !isRefund) {
+    if (!isBank &&
+        !isPaymentApp &&
+        !isWalletCandidate &&
+        !isCcPaymentCandidate &&
+        !isRefund &&
+        !isRetirementCandidate) {
       final hasStrongSignal = RegExp(
         r'\b(?:debited\s*(?:from|by|with|for)|credited\s*(?:to|with)|has been debited|is debited|'
         r'sent from|transferred to|received in|payment\s+of\s+[^.\n]{1,60}?\s+(?:to|from|towards))\b',
@@ -1395,22 +1410,38 @@ class SmsImportService {
         lower.contains('amex card') ||
         lower.contains('idfc card') ||
         lower.contains('statement generated') ||
-        RegExp(r'\b(?:bank\s+card|hdfc\s+card|sbi\s+card|icici\s+card|axis\s+card|kotak\s+card|indusind\s+card|scapia\s+card|rbl\s+card|amex\s+card|idfc\s+card|card)\s+\d{4,5}\b', caseSensitive: false).hasMatch(lower) ||
+        RegExp(r'\b(?:bank\s+card|hdfc\s+card|sbi\s+card|icici\s+card|axis\s+card|kotak\s+card|indusind\s+card|scapia\s+card|rbl\s+card|amex\s+card|idfc\s+card|card)\s*(?:ending\s*(?:in|with)?\s*|no\.?\s*|[x*]+\s*)?\d{4,5}\b', caseSensitive: false).hasMatch(lower) ||
         RegExp(r'\b\d{4}[xX*.\s-]{4,14}\d{4,5}\b').hasMatch(lower);
     final hasBillSignal = _creditDueRe.hasMatch(lower) ||
         lower.contains('total due') ||
         lower.contains('amount due') ||
         lower.contains('minimum due') ||
         lower.contains('min due') ||
+        lower.contains('payment due') ||
         lower.contains('bill of rs') ||
         lower.contains('bill for rs') ||
+        lower.contains('bill is due') ||
+        lower.contains('bill due') ||
+        lower.contains('bill reminder') ||
+        lower.contains('payment reminder') ||
         lower.contains('bill generated') ||
+        lower.contains('bill is ready') ||
         lower.contains('statement generated') ||
         lower.contains('statement has been generated') ||
         lower.contains('statement is sent') ||
+        lower.contains('e-statement') ||
+        lower.contains('monthly statement') ||
         lower.contains('is ready') ||
+        lower.contains('is due') ||
         lower.contains('due on') ||
         lower.contains('due by') ||
+        lower.contains('due today') ||
+        lower.contains('due tomorrow') ||
+        RegExp(r'\bdue\s+in\s+\d+\s+days?\b').hasMatch(lower) ||
+        lower.contains('overdue') ||
+        lower.contains('pay by') ||
+        lower.contains('pay before') ||
+        lower.contains('last date') ||
         lower.contains('payable by');
     return hasCardSignal && hasBillSignal;
   }
@@ -1493,7 +1524,7 @@ class SmsImportService {
     r'\bregistered\b|registration|enrolled|'
     r'(?:increase|raise|raising|enhancing|enhancement)\s+(?:your\s+)?credit\s+limit|increas(?:e|ing) (?:the )?limit|limit.*(?:increas|rais)|'
     r'fund bal|securities bal|'
-    r'\bapy\b|\bpran\b|pension|trade confirm|broker|booking info|'
+    r'trade confirm|broker|booking info|'
     r'offer for you|pre-approved loan|'
     r'download (?:the )?app|apply now|limited time|use code|'
     r'get cashback|instant loan|personal loan|emi option|no cost|'
@@ -1541,6 +1572,7 @@ class SmsImportService {
     'INDIANB', 'CENTBK', 'UCOBNK', 'IOB', 'KVB', 'CUB', 'SIBLTD',
     'KBL', 'TMB', 'BNDHAN', 'RBL', 'SCISMS', 'CITIBK', 'HSBC', 'STANBK',
     'AUBANK', 'AUCCB', 'EQUITAS', 'UJJIVAN', 'PAYU', 'RAZORP', 'EPFO',
+    'NPS', 'NSDL', 'PROTEAN', 'PFRDA', 'PRAJIN', 'PENSION', 'KFIN', 'CAMS',
     'BANK', 'BNK',
   ];
 
@@ -1616,12 +1648,26 @@ class SmsImportService {
   );
 
   static DateTime? _extractDueDate(String body) {
+    final lower = body.toLowerCase();
+    final now = DateTime.now();
+    if (lower.contains('due today')) {
+      return DateTime(now.year, now.month, now.day);
+    }
+    if (lower.contains('due tomorrow')) {
+      final tmrw = now.add(const Duration(days: 1));
+      return DateTime(tmrw.year, tmrw.month, tmrw.day);
+    }
+    final inDaysMatch = RegExp(r'\bdue\s+in\s+(\d+)\s+days?\b', caseSensitive: false).firstMatch(body);
+    if (inDaysMatch != null) {
+      final days = int.tryParse(inDaysMatch.group(1)!) ?? 0;
+      final target = now.add(Duration(days: days));
+      return DateTime(target.year, target.month, target.day);
+    }
+
     final m = _dueDateRe.firstMatch(body);
     if (m == null) return null;
     final rawDate = m.group(1)?.trim();
     if (rawDate == null || rawDate.isEmpty) return null;
-
-    final now = DateTime.now();
 
     // 0. YYYY-MM-DD or YYYY/MM/DD
     final isoMatch = RegExp(r'^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$').firstMatch(rawDate);
@@ -1746,6 +1792,7 @@ class SmsImportService {
         sender.toLowerCase().contains('jtedge');
 
     if (!isCcCandidate &&
+        _detectRetirementAccountType(sender, lower) == null &&
         _nonTransactionRe.hasMatch(lower) &&
         !lower.contains('avail bal') &&
         !lower.contains('available bal') &&
@@ -1870,6 +1917,33 @@ class SmsImportService {
             bankKeyword: bankKeyword,
             sender: sender,
             body: body,
+          );
+        }
+      }
+    }
+
+    // Retirement / Provident Fund / NPS / Pension balances (check BEFORE generic bank balance)
+    final retirementType = _detectRetirementAccountType(sender, lower);
+    if (retirementType != null) {
+      final retBalMatch = RegExp(
+        r'(?:total\s*(?:pf|epf|ppf|nps|corpus|pension|available|closing)?\s*(?:balance|bal|corpus|value|valuation|amount)|'
+        r'passbook\s*balance|net\s*asset\s*value|balance\s*(?:is|of|:)?)\s*(?:is|of|:|-)?\s*'
+        r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
+        caseSensitive: false,
+      ).firstMatch(body) ??
+      _bankBalanceRe.firstMatch(body);
+      if (retBalMatch != null) {
+        final raw = retBalMatch.group(1) ?? (retBalMatch.groupCount >= 2 ? retBalMatch.group(2) ?? '' : '');
+        final amount = _parseAmount(raw);
+        if (amount > 0) {
+          return BalanceHit(
+            kind: BalanceKind.bank,
+            amount: amount,
+            last4: _last4(body),
+            bankKeyword: bankKeyword ?? retirementType,
+            sender: sender,
+            body: body,
+            accountTypeHint: retirementType,
           );
         }
       }
@@ -2555,7 +2629,7 @@ class SmsImportService {
     // e.g. "Your Edge CSB Bank RuPay Credit Card bill for Rs.2640.76 has been generated"
     // e.g. "ICICI Bank Credit Card XX5007 Statement is sent ... Total of Rs 91,760.35 ... is due by 20-NOV-26"
     // e.g. "Your HDFC Credit Card bill of Rs.25000.00 is due on 2026-10-21"
-    if (_isCreditCardBillText(lower) && !_isCardSpendCandidate(lower)) {
+    if (_isCreditCardBillText(lower) && (!_isCardSpendCandidate(lower) || lower.contains('total due') || lower.contains('total amount due') || lower.contains('statement generated') || lower.contains('bill is ready') || lower.contains('bill is due') || lower.contains('payment due'))) {
       final totalDueMatch = RegExp(
         r'(?:total\s*(?:amount\s*)?due|total\s+of|statement\s+for)[^\d₹]*?(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)',
         caseSensitive: false,
@@ -2904,6 +2978,27 @@ class SmsImportService {
     if (lower.contains('idfc')) return 'idfcfb';
     if (lower.contains('aubank') || lower.contains('au small')) return 'aubank';
     if (lower.contains('indusind')) return 'indus';
+    if (lower.contains('epfo') || lower.contains('epf') || lower.contains('provident fund')) return 'epfo';
+    if (lower.contains('nps') || lower.contains('pran') || lower.contains('protean') || lower.contains('pfrda') || lower.contains('nsdl cra')) return 'nps';
+    if (lower.contains('ppf') || lower.contains('public provident')) return 'ppf';
+    if (lower.contains('pension') || lower.contains('atal pension') || lower.contains('apy') || lower.contains('pmsy')) return 'pension';
+    return null;
+  }
+
+  static String? _detectRetirementAccountType(String sender, String lower) {
+    final lowerSender = sender.toLowerCase();
+    if (lowerSender.contains('epfo') || lower.contains('epfo') || lower.contains('epf ') || lower.contains('employees provident') || lower.contains('uan')) {
+      return 'epf';
+    }
+    if (lower.contains('ppf') || lower.contains('public provident fund')) {
+      return 'ppf';
+    }
+    if (lowerSender.contains('protean') || lowerSender.contains('nsdl') || lower.contains('nps') || lower.contains('pran') || lower.contains('pfrda') || lower.contains('national pension')) {
+      return 'nps';
+    }
+    if (lowerSender.contains('prajin') || lowerSender.contains('pension') || lower.contains('pension') || lower.contains('atal pension') || lower.contains('pmsy') || RegExp(r'\bapy\b').hasMatch(lower)) {
+      return 'pension';
+    }
     return null;
   }
 
@@ -3056,8 +3151,17 @@ class SmsImportService {
     'juspay': 'Amazon Pay',
     'ipaytm': 'Paytm Wallet',
     'irsmsa': 'IRCTC Wallet',
-    // Other accounts
+    // Other & Retirement / Pension accounts
     'prajin': 'Pension Savings (PMSY)',
+    'epfo': 'EPFO Provident Fund',
+    'epf': 'EPFO Provident Fund',
+    'ppf': 'Public Provident Fund (PPF)',
+    'nps': 'National Pension System (NPS)',
+    'nsdlcra': 'NPS (NSDL CRA)',
+    'protean': 'NPS (Protean CRA)',
+    'pfrda': 'PFRDA / NPS',
+    'pension': 'Pension Account',
+    'apy': 'Atal Pension Yojana (APY)',
   };
 
   String bankDisplayName(String? code) {

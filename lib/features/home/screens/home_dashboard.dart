@@ -114,58 +114,57 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
       groupedTxns.putIfAbsent(header, () => []).add(t);
     }
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      onRefresh: () async {
-        SyncActivityService.instance.startSync(
-          title: 'Refreshing Financial Ledger',
-          subtitle: 'Syncing SMS, statements & bank balances...',
-        );
-        try {
-          await EntityConsolidationService.instance.consolidate();
-          await LiveSmsService.instance.drainPending();
-          await LiveSmsService.instance.syncUpcomingObligationsFromInbox();
-          await LiveSmsService.instance.notifyEligiblePendingReviews();
-          await InboxAuditService.instance.runAutoAuditIfDue();
-        } catch (_) {}
-        invalidateAllFinancialProviders(ref);
-        ref.invalidate(reviewQueueCountProvider);
-        ref.invalidate(reviewQueueProvider);
-        ref.invalidate(evaluateStreakProvider);
-        ref.invalidate(transactionCategoryMapProvider);
-        ref.invalidate(ingestionStatusProvider);
-        await ref.read(paginatedTransactionsProvider.notifier).refresh();
-        SyncActivityService.instance.complete(
-          title: 'Ledger Refreshed',
-          subtitle: 'All accounts, cards and balances are up to date',
-        );
-      },
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          // ── Mindful Atmospheric Header ───────────────────
-          const SliverSafeArea(
-            bottom: false,
-            sliver: SliverToBoxAdapter(child: DashboardGreetingHeader()),
-          ),
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: () async {
+          SyncActivityService.instance.startSync(
+            title: 'Refreshing Financial Ledger',
+            subtitle: 'Syncing SMS, statements & bank balances...',
+          );
+          try {
+            await EntityConsolidationService.instance.consolidate();
+            await LiveSmsService.instance.drainPending();
+            await LiveSmsService.instance.syncUpcomingObligationsFromInbox();
+            await LiveSmsService.instance.notifyEligiblePendingReviews();
+            await InboxAuditService.instance.runAutoAuditIfDue();
+          } catch (_) {}
+          invalidateAllFinancialProviders(ref);
+          ref.invalidate(reviewQueueCountProvider);
+          ref.invalidate(reviewQueueProvider);
+          ref.invalidate(evaluateStreakProvider);
+          ref.invalidate(transactionCategoryMapProvider);
+          ref.invalidate(ingestionStatusProvider);
+          await ref.read(paginatedTransactionsProvider.notifier).refresh();
+          SyncActivityService.instance.complete(
+            title: 'Ledger Refreshed',
+            subtitle: 'All accounts, cards and balances are up to date',
+          );
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // ── Mindful Atmospheric Header ───────────────────
+            const SliverToBoxAdapter(child: DashboardGreetingHeader()),
 
-          // ── Mindful Alert Section (Ingestion attention & financial alerts) ──
-          const SliverToBoxAdapter(child: HomeAlertsSection()),
+            // ── Mindful Alert Section (Ingestion attention & financial alerts) ──
+            const SliverToBoxAdapter(child: HomeAlertsSection()),
 
-          // ── Pending Review Queue Indicator ──────────────────
-          const SliverToBoxAdapter(child: HomeReviewIndicator()),
+            // ── Pending Review Queue Indicator ──────────────────
+            const SliverToBoxAdapter(child: HomeReviewIndicator()),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 4)),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-          // ── The Continuous Financial Journey Landscape ──
-          const SliverToBoxAdapter(child: SafeToSpendCard()),
+            // ── The Continuous Financial Journey Landscape ──
+            const SliverToBoxAdapter(child: SafeToSpendCard()),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 2)),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-          // ── Action Hub & Canvas Tracking Rhythm (+ Log activity, Spent, Received, Moved, Your Rhythm) ─
-          const SliverToBoxAdapter(child: QuickActionsRow()),
+            // ── Action Hub & Canvas Tracking Rhythm (+ Log activity, Spent, Received, Moved, Your Rhythm) ─
+            const SliverToBoxAdapter(child: QuickActionsRow()),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 6)),
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
           // ── Recent Activity Header ───────────────────────
           SliverToBoxAdapter(
@@ -388,6 +387,7 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
         ],
       ),
+    ),
     );
   }
 

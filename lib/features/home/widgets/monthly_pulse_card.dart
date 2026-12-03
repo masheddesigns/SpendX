@@ -187,17 +187,21 @@ class MonthlyPulseCard extends ConsumerWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 5),
-                                Text(
-                                  AppFormat.currency(income),
-                                  style: AppTextStyles.numericData.copyWith(
-                                    fontSize: isWide ? 17 : 15,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSecondaryContainer,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    AppFormat.currency(income),
+                                    maxLines: 1,
+                                    style: AppTextStyles.numericData.copyWith(
+                                      fontSize: isWide ? 17 : 15,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSecondaryContainer,
+                                    ),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -267,17 +271,21 @@ class MonthlyPulseCard extends ConsumerWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 5),
-                                Text(
-                                  AppFormat.currency(expense),
-                                  style: AppTextStyles.numericData.copyWith(
-                                    fontSize: isWide ? 17 : 15,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onErrorContainer,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    AppFormat.currency(expense),
+                                    maxLines: 1,
+                                    style: AppTextStyles.numericData.copyWith(
+                                      fontSize: isWide ? 17 : 15,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onErrorContainer,
+                                    ),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),

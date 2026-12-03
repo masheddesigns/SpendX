@@ -47,7 +47,10 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
     {'key': 'stock', 'label': 'Stocks / Equity'},
     {'key': 'mutual_fund', 'label': 'Mutual Funds'},
     {'key': 'gold', 'label': 'Gold / Sovereign'},
-    {'key': 'ppf', 'label': 'PPF / EPF / NPS'},
+    {'key': 'ppf', 'label': 'PPF (Public Provident)'},
+    {'key': 'epf', 'label': 'EPF (Provident Fund)'},
+    {'key': 'nps', 'label': 'NPS (National Pension)'},
+    {'key': 'pension', 'label': 'Pension Account'},
     {'key': 'real_estate', 'label': 'Real Estate'},
     {'key': 'wallet', 'label': 'Digital Wallet'},
   ];
@@ -182,9 +185,16 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
     }
   }
 
-  bool get _isInvestment =>
-      const ['stock', 'mutual_fund', 'gold', 'ppf', 'real_estate']
-          .contains(_accountType);
+  bool get _isInvestment => const [
+        'stock',
+        'mutual_fund',
+        'gold',
+        'ppf',
+        'epf',
+        'nps',
+        'pension',
+        'real_estate',
+      ].contains(_accountType);
 
   String get _title {
     if (widget.existing != null) {
@@ -198,7 +208,13 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
       case 'gold':
         return 'Add Gold & Metals';
       case 'ppf':
-        return 'Add EPF / PPF / NPS';
+        return 'Add PPF Account';
+      case 'epf':
+        return 'Add EPF (Provident Fund)';
+      case 'nps':
+        return 'Add NPS Account';
+      case 'pension':
+        return 'Add Pension Account';
       case 'real_estate':
         return 'Add Real Estate';
       default:
@@ -215,7 +231,10 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
       case 'gold':
         return 'Asset Description';
       case 'ppf':
-        return 'Retirement Account';
+      case 'epf':
+      case 'nps':
+      case 'pension':
+        return 'Retirement / Pension Account';
       case 'real_estate':
         return 'Property Name';
       default:
@@ -232,7 +251,13 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
       case 'gold':
         return 'e.g. Sovereign Gold Bonds, 24K Physical';
       case 'ppf':
-        return 'e.g. EPFO Provident Fund, SBI PPF';
+        return 'e.g. SBI PPF, Post Office PPF';
+      case 'epf':
+        return 'e.g. EPFO Provident Fund';
+      case 'nps':
+        return 'e.g. NPS Tier-1 PRAN';
+      case 'pension':
+        return 'e.g. APY Pension, Govt Pension';
       case 'real_estate':
         return 'e.g. 2BHK Apartment, Residential Plot';
       default:
@@ -249,7 +274,10 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
       case 'gold':
         return 'Held at / Issuer';
       case 'ppf':
-        return 'Institution';
+      case 'epf':
+      case 'nps':
+      case 'pension':
+        return 'Institution / CRA';
       case 'real_estate':
         return 'Location / Builder';
       default:
@@ -266,7 +294,13 @@ class _AddBankAccountScreenState extends ConsumerState<AddBankAccountScreen> {
       case 'gold':
         return 'e.g. RBI SGB, Home Locker, Tanishq';
       case 'ppf':
-        return 'e.g. EPFO, SBI, Post Office';
+        return 'e.g. SBI, Post Office, HDFC';
+      case 'epf':
+        return 'e.g. EPFO';
+      case 'nps':
+        return 'e.g. Protean CRA, KFintech, PFRDA';
+      case 'pension':
+        return 'e.g. PFRDA, SBI, LIC';
       case 'real_estate':
         return 'e.g. Bangalore, Prestige';
       default:

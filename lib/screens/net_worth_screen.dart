@@ -1084,6 +1084,18 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
         iconData = Icons.savings_rounded;
         tileColor = const Color(0xFF06B6D4);
         break;
+      case 'epf':
+        iconData = Icons.savings_rounded;
+        tileColor = const Color(0xFF0EA5E9);
+        break;
+      case 'nps':
+        iconData = Icons.assured_workload_rounded;
+        tileColor = const Color(0xFF14B8A6);
+        break;
+      case 'pension':
+        iconData = Icons.assured_workload_rounded;
+        tileColor = const Color(0xFF6366F1);
+        break;
       case 'real_estate':
         iconData = Icons.home_work_rounded;
         tileColor = Theme.of(context).colorScheme.primary;
@@ -1450,6 +1462,18 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
       case 'ppf':
         assetIcon = Icons.savings_rounded;
         assetColor = const Color(0xFF06B6D4);
+        break;
+      case 'epf':
+        assetIcon = Icons.savings_rounded;
+        assetColor = const Color(0xFF0EA5E9);
+        break;
+      case 'nps':
+        assetIcon = Icons.assured_workload_rounded;
+        assetColor = const Color(0xFF14B8A6);
+        break;
+      case 'pension':
+        assetIcon = Icons.assured_workload_rounded;
+        assetColor = const Color(0xFF6366F1);
         break;
       case 'real_estate':
         assetIcon = Icons.home_work_rounded;

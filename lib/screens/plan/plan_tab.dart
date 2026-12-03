@@ -673,8 +673,8 @@ class _FinancialHorizonCard extends StatelessWidget {
                             style: TextStyle(
                               color: identityColor,
                               fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              letterSpacing: 0.8,
+                              fontSize: 11.5,
+                              letterSpacing: 0.5,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -692,19 +692,16 @@ class _FinancialHorizonCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            'Outlook',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          'Outlook',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
+                          maxLines: 1,
                         ),
                       ],
                     ),

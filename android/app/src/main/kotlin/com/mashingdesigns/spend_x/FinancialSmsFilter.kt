@@ -26,10 +26,8 @@ object FinancialSmsFilter {
         """\b(?:ready for your|ready for you|waiting for you|at your fingertips|borrow up to|avail up to|get up to)\b|""" +
         """\b(?:pre-approved|preapproved|pre approved|loan offer|instant loan|personal loan|apply now|get a loan|get instant|cash loan)\b|""" +
         """\b(?:cashback offer|scratch card|win up to|earn up to|scratch & win|play & win|rewards? earned|coins? earned|cashback on your|flat .*?cashback|win .*?cashback|earn .*?cashback)\b|""" +
-        """\b(?:tap to (?:link|claim|apply|view|avail|pay|activate|recharge)|link now|invite (?:friends|contacts)|refer (?:&|and) earn|referral code|limited period offer)\b|""" +
+        """\b(?:tap to (?:link|claim|apply|view|avail|activate|recharge)|link now|invite (?:friends|contacts)|refer (?:&|and) earn|referral code|limited period offer)\b|""" +
         """\b(?:collect request|has requested|demanded|authorization request|approve or decline)\b|""" +
-        """\b(?:neucoins?|supercoins?|reward points?|bonus points?|cash points?|miles?)\b|""" +
-        """\b(?:traded value|contract note|demat|depository|cdsl|nsdl|national stock exchange|bse ltd)\b|""" +
         """\b(?:terms & conditions|privacy policy|kyc update|service request)\b|""" +
         """\b(?:imd|ksdma|ndma|weather|forecast|heavy rain|cyclone|thunderstorm)\b|""" +
         """(?:റീചാർജ്|കാലഹരണപ്പെട്ടു|പ്ലാൻ|ജിയോ|ഡാറ്റ|ഫീഡ്‌ബാക്ക്|ഇടിമിന്നൽ|മഴ|കാറ്റ്)""",
@@ -51,6 +49,7 @@ object FinancialSmsFilter {
         "INDIANB", "CENTBK", "UCOBNK", "IOB", "KVB", "CUB", "SIBLTD",
         "KBL", "TMB", "BNDHAN", "RBL", "SCISMS", "CITIBK", "HSBC", "STANBK",
         "AUBANK", "AUCCB", "EQUITAS", "UJJIVAN", "PAYU", "RAZORP", "EPFO",
+        "PF", "NPS", "NSDL", "PROTEAN", "PFRDA", "CRA", "APY", "PENSION", "KFINTECH", "CAMS", "LIC",
         "CRED", "GROWW", "JIOFINANCE", "TATANEU", "BHIM", "ONECARD", "SLICE",
         "FIMONEY", "JUPITER", "NAVI", "SUPER", "GOOGLE", "GPAY", "PHONEPE",
         "PAYZAPP", "FEDMOBILE", "YONO", "AMAZON", "IDBI", "BOM", "MAHABK",
@@ -66,21 +65,40 @@ object FinancialSmsFilter {
 
     // 6. Financial action verbs / transaction contexts
     private val TRANSACTION_VERBS = Pattern.compile(
-        """\b(?:debited|debit|credited|credit|paid|spent|sent|transferred|withdrawn|deposited|deposit|refunded|received|payment|paying|repayment|repay|repaid|cleared|settled|reversed|reversal|mandate|autopay|subscription|sip|cancelled|canceled|revoked|deactivated|failed|failure|unsuccessful|declined)\b""",
+        """\b(?:debited|debit|credited|credit|paid|spent|sent|transferred|withdrawn|deposited|deposit|refunded|received|payment|paying|repayment|repay|repaid|cleared|settled|reversed|reversal|mandate|autopay|subscription|sip|cancelled|canceled|revoked|deactivated|failed|failure|unsuccessful|declined|contribution|contributed|pension)\b""",
         Pattern.CASE_INSENSITIVE
     )
 
     // 7. Balance or account statement keywords
     private val BALANCE_KEYWORDS = Pattern.compile(
         """\b(?:available\s*balance|avail\.?\s*bal(?:ance)?|account\s*balance|closing\s*bal(?:ance)?|""" +
-        """current\s*balance|total\s*due|minimum\s*due|min\s*due|amount\s*due|payment\s*due|due\s*(?:date|on|by)|payable\s*(?:by|before)?|bill\s*(?:amount|for|of)|""" +
+        """current\s*balance|total\s*balance|pf\s*balance|corpus|passbook|""" +
+        """total\s*(?:amount\s*)?due|minimum\s*(?:amount\s*)?due|min\s*due|amount\s*due|payment\s*due|""" +
+        """due\s*(?:date|on|by|today|tomorrow|in\s+\d+\s+days?)|is\s*due|overdue|""" +
+        """payable\s*(?:by|before|on)?|pay\s*(?:by|before)|last\s*date|""" +
+        """bill\s*(?:amount|for|of|due|is\s+due|generated|ready|is\s+ready|reminder)|""" +
+        """(?:e-?statement|monthly\s*statement|statement)\s*(?:generated|is\s+generated|ready|is\s+ready|sent|for|of|available)?|""" +
         """available\s*limit|avl\s*limit|credit\s*limit|outstanding\s*(?:balance|amount|dues))\b""",
         Pattern.CASE_INSENSITIVE
     )
 
     // 8. Banking account / card identifiers
     private val ACCOUNT_IDENTIFIERS = Pattern.compile(
-        """\b(?:a/c|acct|account|card|ending|xx\d{2,4}|x{2,}\d{2,4}|upi|imps|neft|rtgs|wallet|vpa)\b""",
+        """\b(?:a/c|acct|account|card|ending|xx\d{2,4}|x{2,}\d{2,4}|\*{2,}\d{2,4}|upi|imps|neft|rtgs|wallet|vpa|uan|pran|epf|ppf|nps|pension)\b""",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    // 2b. Demat / stock trade notes (only reject when NOT an NPS/PRAN/pension/PF message)
+    private val DEMAT_TRADE_REGEX = Pattern.compile(
+        """\b(?:traded value|contract note|demat|depository|cdsl|nsdl|national stock exchange|bse ltd)\b""",
+        Pattern.CASE_INSENSITIVE
+    )
+    private val RETIREMENT_CONTEXT_REGEX = Pattern.compile(
+        """\b(?:nps|pran|pension|apy|epf|epfo|ppf|provident\s*fund|pfrda)\b""",
+        Pattern.CASE_INSENSITIVE
+    )
+    private val PURE_POINTS_REGEX = Pattern.compile(
+        """\b(?:neucoins?|supercoins?|reward points?|bonus points?|cash points?|miles?)\b""",
         Pattern.CASE_INSENSITIVE
     )
 
@@ -94,6 +112,12 @@ object FinancialSmsFilter {
 
         // 2. Drop non-financial marketing, telecom, weather, delivery, stock trade notes
         if (NON_FINANCIAL_REGEX.matcher(body).find()) {
+            return false
+        }
+        if (DEMAT_TRADE_REGEX.matcher(body).find() && !RETIREMENT_CONTEXT_REGEX.matcher(body).find()) {
+            return false
+        }
+        if (PURE_POINTS_REGEX.matcher(body).find() && !AMOUNT_REGEX.matcher(body).find()) {
             return false
         }
 
